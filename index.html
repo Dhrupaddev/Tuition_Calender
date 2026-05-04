@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr. SG Physics Portal</title>
+    <style>
+        :root {
+            --physics-blue: #001f5c;
+            --admin-red: #c0392b;
+            --bg: #f4f7f6;
+            --delete-red: #ff4d4d;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 0; }
+        
+        nav { background: white; padding: 10px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000; border-bottom: 3px solid var(--physics-blue); }
+        .menu-container { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; }
+        .logo-img { height: 70px; width: auto; cursor: pointer; object-fit: contain; }
+        
+        .nav-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+        .nav-btn { background: #eee; border: 1px solid #ccc; padding: 8px 14px; cursor: pointer; border-radius: 5px; font-weight: bold; font-size: 13px; transition: 0.2s; }
+        .nav-btn:hover { background: var(--physics-blue); color: white; }
+        .admin-btn { background: var(--admin-red) !important; color: white !important; }
+
+        .container { max-width: 1200px; margin: 20px auto; padding: 20px; }
+        
+        #lock-screen { text-align: center; padding: 60px 20px; background: white; border-radius: 15px; }
+        .hero-logo { max-width: 400px; width: 100%; height: auto; margin-bottom: 20px; }
+
+        .view { display: none; background: white; padding: 30px; border-radius: 15px; position: relative; min-height: 400px; }
+        .active { display: block; }
+        
+        .logout { position: absolute; top: 20px; right: 20px; color: #888; cursor: pointer; text-decoration: underline; }
+
+        .admin-section { background: #f9f9f9; padding: 20px; border-radius: 10px; margin-bottom: 25px; border-left: 5px solid var(--admin-red); }
+        .admin-box { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+        input, select { padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+        .save-btn { background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+
+        .pass-table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; border-radius: 8px; overflow: hidden; }
+        .pass-table th, .pass-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        .pass-table th { background: #eee; font-size: 14px; color: #555; }
+        
+        .action-btns { display: flex; gap: 5px; }
+        .update-inline-btn { background: var(--physics-blue); color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .remove-class-btn { background: var(--delete-red); color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 20px; }
+        .day-label { text-align: center; font-weight: bold; background: var(--physics-blue); color: white; padding: 10px; border-radius: 5px; }
+        .day-cell { border: 1px solid #eee; min-height: 110px; padding: 10px; border-radius: 8px; background: #fff; overflow: hidden; }
+        .empty-cell { background: #f9f9f9; border: none; }
+        
+        .event { padding: 6px; font-size: 11px; border-radius: 4px; margin-bottom: 6px; color: white; position: relative; }
+        .event-time { font-weight: bold; display: block; border-bottom: 1px solid rgba(255,255,255,0.3); margin-bottom: 3px; }
+        
+        .color-group-0 { background: #3498db; } .color-group-1 { background: #9b59b6; } .color-group-2 { background: #e67e22; }
+        .color-group-3 { background: #1abc9c; } .color-group-4 { background: #e74c3c; }
+
+        .del-event-btn { display: none; position: absolute; top: 2px; right: 2px; background: var(--delete-red); color: white; border: none; border-radius: 50%; width: 18px; height: 18px; cursor: pointer; font-size: 12px; line-height: 18px; text-align: center; }
+        .admin-active .del-event-btn { display: block; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="menu-container">
+        <img src="logo.jpeg" alt="Dr. SG Logo" class="logo-img" onclick="logout()">
+        <div class="nav-buttons" id="navLinks"></div>
+    </div>
+</nav>
+
+<div class="container">
+    <div id="lock-screen">
+        <img src="logo.jpeg" alt="Dr. SG Logo" class="hero-logo">
+        <h1 style="color: var(--physics-blue);">Lectures by Dr. SG</h1>
+        <p>Login to your class portal to view the schedule.</p>
+    </div>
+
+    <div id="admin" class="view">
+        <span class="logout" onclick="logout()">Exit Admin Mode</span>
+        <h2 style="color: var(--admin-red);">Administrator Control Panel</h2>
+        
+        <div class="admin-section">
+            <h3>1. Add New Class Group</h3>
+            <div class="admin-box">
+                <input type="text" id="newClassName" placeholder="e.g., 11th ISC">
+                <input type="text" id="newClassPass" placeholder="Initial Password">
+                <button class="save-btn" onclick="addClass()">Add Group</button>
+            </div>
+        </div>
+
+        <div class="admin-section">
+            <h3>2. Manage Class Groups</h3>
+            <table class="pass-table">
+                <thead>
+                    <tr>
+                        <th>Class Name</th>
+                        <th>Current Password</th>
+                        <th>New Password</th>
+                        <th>Manage</th>
+                    </tr>
+                </thead>
+                <tbody id="classManagerBody"></tbody>
+            </table>
+        </div>
+
+        <div class="admin-section">
+            <h3>3. Schedule New Lecture</h3>
+            <div class="admin-box">
+                <input type="text" id="topic" placeholder="Topic Name">
+                <select id="targetClassSelect"></select>
+                <input type="date" id="date">
+                <input type="time" id="time">
+                <button class="save-btn" onclick="saveEvent()">Post to Calendar</button>
+            </div>
+        </div>
+        
+        <div class="calendar-grid admin-active" id="adminGrid"></div>
+    </div>
+
+    <div id="classView" class="view">
+        <span class="logout" onclick="logout()">Logout</span>
+        <h2 id="classViewTitle">Lecture Schedule</h2>
+        <div class="calendar-grid" id="classGrid"></div>
+    </div>
+</div>
+
+<script>
+    let classes = [
+        { id: 'c10', name: 'Class 10th', pass: '123' },
+        { id: 'c11', name: 'Class 11th', pass: '1234' },
+        { id: 'c12', name: 'Class 12th', pass: '12345' }
+    ];
+    let masterSchedule = [];
+    let currentActiveView = '';
+
+    const currentYear = 2026;
+    const currentMonth = 4; 
+
+    window.onload = updateInterface;
+
+    // Helper: Converts "16:00" to "4:00 PM"
+    function formatTime12hr(timeString) {
+        let [hours, minutes] = timeString.split(':');
+        hours = parseInt(hours);
+        const suffix = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        return `${hours}:${minutes} ${suffix}`;
+    }
+
+    function addClass() {
+        const name = document.getElementById('newClassName').value;
+        const pass = document.getElementById('newClassPass').value;
+        if(!name || !pass) return alert("Fill in both fields.");
+        const id = 'cls-' + Date.now();
+        classes.push({ id, name, pass });
+        updateInterface();
+    }
+
+    function removeClass(classId) {
+        if(confirm(`Delete this class and all its scheduled lectures?`)) {
+            classes = classes.filter(c => c.id !== classId);
+            masterSchedule = masterSchedule.filter(item => item.classId !== classId);
+            updateInterface();
+            if(currentActiveView === 'admin') render();
+        }
+    }
+
+    function updatePassword(classId) {
+        const newPass = document.getElementById(`pass-input-${classId}`).value;
+        if(!newPass) return alert("Enter a new password.");
+        classes.find(c => c.id === classId).pass = newPass;
+        alert(`Password updated!`);
+        updateInterface();
+    }
+
+    function updateInterface() {
+        const nav = document.getElementById('navLinks');
+        const select = document.getElementById('targetClassSelect');
+        const managerTable = document.getElementById('classManagerBody');
+        
+        nav.innerHTML = '';
+        classes.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'nav-btn';
+            btn.innerText = c.name;
+            btn.onclick = () => checkPassword(c.id);
+            nav.appendChild(btn);
+        });
+        const adminBtn = document.createElement('button');
+        adminBtn.className = 'nav-btn admin-btn';
+        adminBtn.innerText = 'ADMIN';
+        adminBtn.onclick = () => checkPassword('admin');
+        nav.appendChild(adminBtn);
+
+        select.innerHTML = '';
+        classes.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.innerText = c.name;
+            select.appendChild(opt);
+        });
+
+        managerTable.innerHTML = '';
+        classes.forEach(c => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><strong>${c.name}</strong></td>
+                <td><small>${c.pass}</small></td>
+                <td><input type="text" id="pass-input-${c.id}" placeholder="New Password" style="width:100px; padding:4px;"></td>
+                <td class="action-btns">
+                    <button class="update-inline-btn" onclick="updatePassword('${c.id}')">Update</button>
+                    <button class="remove-class-btn" onclick="removeClass('${c.id}')">Delete</button>
+                </td>
+            `;
+            managerTable.appendChild(row);
+        });
+    }
+
+    function checkPassword(viewId) {
+        const target = (viewId === 'admin') ? {pass: 'Seenag@24'} : classes.find(c => c.id === viewId);
+        if(!target) return;
+        const pass = prompt(`Password:`);
+        if (pass === target.pass) {
+            document.getElementById('lock-screen').style.display = 'none';
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            if(viewId === 'admin') {
+                document.getElementById('admin').classList.add('active');
+            } else {
+                document.getElementById('classView').classList.add('active');
+                document.getElementById('classViewTitle').innerText = target.name;
+            }
+            currentActiveView = viewId;
+            render();
+        } else if (pass !== null) { alert("Incorrect password."); }
+    }
+
+    function logout() {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById('lock-screen').style.display = 'block';
+        currentActiveView = '';
+    }
+
+    function render() {
+        const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+        const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+        const gridId = (currentActiveView === 'admin') ? 'adminGrid' : 'classGrid';
+        const grid = document.getElementById(gridId);
+        grid.innerHTML = '';
+
+        ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => {
+            const l = document.createElement('div'); l.className='day-label'; l.innerText=d; grid.appendChild(l);
+        });
+
+        for (let p = 0; p < firstDay; p++) {
+            const e = document.createElement('div'); e.className='day-cell empty-cell'; grid.appendChild(e);
+        }
+
+        for (let i = 1; i <= daysInMonth; i++) {
+            const c = document.createElement('div'); c.className='day-cell'; c.id=`${gridId}-${i}`; c.innerHTML=`<b>${i}</b>`; grid.appendChild(c);
+        }
+
+        masterSchedule.forEach((item, index) => {
+            const classIdx = classes.findIndex(c => c.id === item.classId);
+            const colorClass = `color-group-${classIdx % 5}`;
+            const time12 = formatTime12hr(item.time);
+
+            const createTag = (isAdmin) => {
+                const div = document.createElement('div');
+                div.className = `event ${colorClass}`;
+                div.innerHTML = `<span class="event-time">${time12}</span> ${item.topic}`;
+                if(isAdmin) {
+                    const btn = document.createElement('button'); btn.className='del-event-btn'; btn.innerText='×';
+                    btn.onclick = (e) => { e.stopPropagation(); deleteEvent(index); };
+                    div.appendChild(btn);
+                }
+                return div;
+            };
+
+            if(currentActiveView === 'admin') {
+                const cell = document.getElementById(`adminGrid-${item.day}`);
+                if(cell) cell.appendChild(createTag(true));
+            } else if (currentActiveView === item.classId) {
+                const cell = document.getElementById(`classGrid-${item.day}`);
+                if(cell) cell.appendChild(createTag(false));
+            }
+        });
+    }
+
+    function saveEvent() {
+        const topic = document.getElementById('topic').value;
+        const classId = document.getElementById('targetClassSelect').value;
+        const dateInput = document.getElementById('date').value;
+        const time = document.getElementById('time').value;
+
+        if(!topic || !dateInput || !time) return alert("Fill all details.");
+        masterSchedule.push({ topic, classId, time, day: new Date(dateInput).getDate() });
+        render();
+        document.getElementById('topic').value = '';
+    }
+
+    function deleteEvent(index) {
+        if(confirm("Remove lecture?")) {
+            masterSchedule.splice(index, 1);
+            render();
+        }
+    }
+</script>
+</body>
+</html>
